@@ -1,0 +1,114 @@
+<div
+  #combobox="ngCombobox"
+  ngCombobox
+  [(expanded)]="popupExpanded"
+  [disabled]="disabled()"
+  [readonly]="readonly()"
+  [preserveContent]="true"
+  [attr.aria-required]="required() || null"
+  [attr.aria-invalid]="showInvalid() || null"
+  [attr.data-name]="name() || null"
+  class="select"
+  [class.is-invalid]="showInvalid()"
+  [class.is-disabled]="disabled()"
+  [class.is-readonly]="readonly()"
+  (focusout)="onControlFocusout()"
+>
+  <span class="combobox-label">
+    @if (multiple() && selectedChips().length > 0) {
+      <span class="chip-list">
+        @for (chip of selectedChips(); track chip.value) {
+          <span class="chip">
+            @if (chip.icon) {
+              <span class="chip-icon material-symbols-outlined" translate="no" aria-hidden="true">
+                {{ chip.icon }}
+              </span>
+            }
+            <span class="chip-label">{{ chip.label }}</span>
+            @if (!disabled() && !readonly() && !chip.disabled) {
+              <button
+                type="button"
+                class="chip-remove"
+                tabindex="-1"
+                [attr.aria-label]="'Remove ' + chip.label"
+                (click)="removeChip($event, chip.value)"
+              >
+                <span class="material-symbols-outlined" translate="no" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            }
+          </span>
+        }
+      </span>
+    } @else {
+      @if (displayIcon(); as icon) {
+        <span class="selected-label-icon material-symbols-outlined" translate="no" aria-hidden="true">
+          {{ icon }}
+        </span>
+      }
+      <span class="selected-label-text" [class.is-placeholder]="selectedValues().length === 0">
+        {{ displayValue() }}
+      </span>
+    }
+  </span>
+  <span class="select-arrow material-symbols-outlined" translate="no" aria-hidden="true">
+    arrow_drop_down
+  </span>
+</div>
+
+<ng-template
+  [cdkConnectedOverlay]="{ origin: combobox.element, usePopover: 'inline', matchWidth: true }"
+  [cdkConnectedOverlayOpen]="popupExpanded()"
+>
+  <ng-template ngComboboxPopup [combobox]="combobox">
+    <div class="select-popup-container" (focusout)="onControlFocusout()">
+      <div
+        #listbox="ngListbox"
+        ngListbox
+        ngComboboxWidget
+        [multi]="multiple()"
+        [disabled]="disabled()"
+        [readonly]="readonly()"
+        [tabindex]="-1"
+        focusMode="activedescendant"
+        selectionMode="explicit"
+        [value]="selectedValues()"
+        (valueChange)="onValuesChange($event)"
+        [activeDescendant]="listbox.activeDescendant()"
+        (click)="onListboxClick($event)"
+        (keydown.enter)="onCommitKey()"
+        (keydown.space)="onCommitKey()"
+      >
+        @for (option of options(); track option.value) {
+          <div
+            ngOption
+            [value]="option.value"
+            [label]="optionLabel(option)"
+            [disabled]="option.disabled ?? false"
+          >
+            @if (option.icon) {
+              <span
+                class="option-icon material-symbols-outlined"
+                translate="no"
+                aria-hidden="true"
+              >
+                {{ option.icon }}
+              </span>
+            }
+            <span class="option-text">{{ optionLabel(option) }}</span>
+            <span
+              class="option-check material-symbols-outlined"
+              translate="no"
+              aria-hidden="true"
+            >
+              check
+            </span>
+          </div>
+        } @empty {
+          <div class="select-empty">{{ emptyText() }}</div>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ng-template>

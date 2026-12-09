@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined');
+
+:host {
+  --_accent: var(--hot-pink, #e91e63);
+  --_contrast: var(--primary-contrast, #111827);
+  --_surface: var(--septenary-contrast, #ffffff);
+  --_error: var(--ui-date-picker-error, #dc3545);
+
+  display: inline-flex;
+  justify-content: center;
+  width: var(--ui-date-picker-width, 16rem);
+  max-width: 100%;
+  font-family: var(
+    --inter-font,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif
+  );
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.date-picker,
+[ngGrid],
+[ngGridCell] {
+  outline: none;
+}
+
+.date-picker {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.75rem 0 1rem;
+  box-sizing: border-box;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--_accent) 80%, transparent);
+  color: color-mix(in srgb, var(--_accent) 90%, var(--_contrast));
+  background-color: color-mix(in srgb, var(--_accent) 5%, transparent);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.date-picker:hover:not([aria-disabled='true']) {
+  background-color: color-mix(in srgb, var(--_accent) 15%, transparent);
+}
+
+.date-picker[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.date-picker.is-invalid {
+  border-color: var(--_error);
+}
+
+.date-picker:focus,
+.date-picker:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--_accent) 50%, transparent);
+}
+
+.date-picker.is-invalid:focus,
+.date-picker.is-invalid:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--_error) 45%, transparent);
+}
+
+.trigger-content {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 1;
+  pointer-events: none;
+}
+
+.calendar-icon {
+  font-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger-text.is-placeholder {
+  opacity: 0.75;
+}
+
+.trigger-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  flex-shrink: 0;
+}
+
+.clear-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    background-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.clear-button:hover {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--_accent) 18%, transparent);
+}
+
+.clear-button .material-symbols-outlined {
+  font-size: 1rem;
+}
+
+.picker-arrow {
+  pointer-events: none;
+  transition: transform 150ms ease-in-out;
+}
+
+.date-picker[aria-expanded='true'] .picker-arrow {
+  transform: rotate(180deg);
+}
+
+.calendar-popup {
+  margin-top: 8px;
+  padding: 0.75rem;
+  width: 18rem;
+  box-sizing: border-box;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--_contrast) 12%, transparent);
+  background-color: var(--_surface);
+  color: var(--_contrast);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  animation: popupFadeIn 140ms ease-out;
+}
+
+@keyframes popupFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.month-year-label {
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nav-button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--_contrast) 7%, transparent);
+}
+
+.nav-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--_accent) 55%, transparent);
+}
+
+.nav-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.calendar-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.weekday-header {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--_contrast) 55%, transparent);
+}
+
+.calendar-day {
+  padding: 2px;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  transition: background-color 120ms ease;
+}
+
+.calendar-day.is-outside .day-number {
+  color: color-mix(in srgb, var(--_contrast) 38%, transparent);
+}
+
+.calendar-day.is-today .day-number {
+  border: 1px solid color-mix(in srgb, var(--_accent) 70%, transparent);
+  font-weight: 600;
+}
+
+.calendar-day:hover:not([aria-disabled='true']) .day-number {
+  background-color: color-mix(in srgb, var(--_contrast) 7%, transparent);
+}
+
+.calendar-day[data-active='true'] .day-number,
+.calendar-day:focus-visible .day-number {
+  outline: 2px solid color-mix(in srgb, var(--_accent) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.calendar-day[aria-selected='true'] .day-number {
+  background-color: var(--_accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.calendar-day[aria-disabled='true'] {
+  cursor: default;
+}
+
+.calendar-day[aria-disabled='true'] .day-number {
+  opacity: 0.35;
+}
+
+.calendar-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid color-mix(in srgb, var(--_contrast) 10%, transparent);
+}
+
+.today-button {
+  padding: 0.25rem 0.625rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--_accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.today-button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--_accent) 10%, transparent);
+}
+
+.today-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--_accent) 55%, transparent);
+}
+
+.today-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
