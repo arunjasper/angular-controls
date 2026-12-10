@@ -49,6 +49,10 @@ describe('DatePicker', () => {
       return fixture.nativeElement.querySelector('[ngCombobox]');
     }
 
+    function inputEl(): HTMLInputElement {
+      return fixture.nativeElement.querySelector('.date-input');
+    }
+
     function dayCells(): HTMLElement[] {
       return Array.from(document.querySelectorAll('[ngGridCell]'));
     }
@@ -66,14 +70,15 @@ describe('DatePicker', () => {
     }
 
     it('renders placeholder when value is null', () => {
-      expect(triggerEl().textContent).toContain('Pick a date');
+      expect(inputEl().value).toBe('');
+      expect(inputEl().placeholder).toBe('Pick a date');
       expect(triggerEl().getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('opens calendar grid, selects a date, formats label, and closes popup', async () => {
+    it('opens calendar grid, selects a date, formats mm/dd/yyyy, and closes popup', async () => {
       host.value.set(new Date(2026, 11, 9)); // Dec 9, 2026
       await fixture.whenStable();
-      expect(triggerEl().textContent).toContain('Dec 9, 2026');
+      expect(inputEl().value).toBe('12/09/2026');
 
       triggerEl().click();
       await fixture.whenStable();
@@ -91,7 +96,69 @@ describe('DatePicker', () => {
       expect(host.value()?.getMonth()).toBe(11);
       expect(host.value()?.getDate()).toBe(15);
       expect(triggerEl().getAttribute('aria-expanded')).toBe('false');
-      expect(triggerEl().textContent).toContain('Dec 15, 2026');
+      expect(inputEl().value).toBe('12/15/2026');
+    });
+
+    it('allows modifying and clearing the date via the mm/dd/yyyy input', async () => {
+      const input = inputEl();
+      input.click();
+      await fixture.whenStable();
+      expect(triggerEl().getAttribute('aria-expanded')).toBe('false');
+
+      // Type a valid mm/dd/yyyy date
+      input.value = '10/15/1973';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+
+      expect(host.value()?.getFullYear()).toBe(1973);
+      expect(host.value()?.getMonth()).toBe(9);
+      expect(host.value()?.getDate()).toBe(15);
+
+      // Type single-digit month/day and commit via Enter -> normalizes to mm/dd/yyyy
+      input.value = '1/5/2026';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+      expect(host.value()?.getFullYear()).toBe(2026);
+      expect(host.value()?.getMonth()).toBe(0);
+      expect(host.value()?.getDate()).toBe(5);
+
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+      expect(inputEl().value).toBe('01/05/2026');
+
+      // Invalid calendar date reverts to last valid value on blur
+      input.value = '02/30/2026';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+      expect(host.value()?.getMonth()).toBe(0);
+      expect(host.value()?.getDate()).toBe(5);
+
+      input.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+      await fixture.whenStable();
+      expect(inputEl().value).toBe('01/05/2026');
+
+      // Clearing input text sets value to null
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+      expect(host.value()).toBeNull();
+    });
+
+    it('rejects typed dates outside [min, max] range on input and reverts on blur', async () => {
+      host.value.set(new Date(2026, 11, 15));
+      host.min.set(new Date(2026, 11, 10));
+      host.max.set(new Date(2026, 11, 20));
+      await fixture.whenStable();
+
+      const input = inputEl();
+      input.value = '12/05/2026';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+      expect(host.value()?.getDate()).toBe(15);
+
+      input.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+      await fixture.whenStable();
+      expect(inputEl().value).toBe('12/15/2026');
     });
 
     it('keeps selected date and closes popup when re-clicking the already-selected day', async () => {
@@ -123,7 +190,8 @@ describe('DatePicker', () => {
 
       expect(host.value()).toBeNull();
       expect(triggerEl().getAttribute('aria-expanded')).toBe('false');
-      expect(triggerEl().textContent).toContain('Pick a date');
+      expect(inputEl().value).toBe('');
+      expect(inputEl().placeholder).toBe('Pick a date');
     });
 
     it('navigates between months using header buttons without closing popup', async () => {
@@ -278,14 +346,19 @@ describe('DatePicker', () => {
       return fixture.nativeElement.querySelector('#dateField [ngCombobox]');
     }
 
+    function inputEl(): HTMLInputElement {
+      return fixture.nativeElement.querySelector('#dateField .date-input');
+    }
+
     it('syncs Date | null value and minDate/maxDate rules with Signal Forms', async () => {
-      expect(triggerEl().textContent).toContain('Event date');
+      expect(inputEl().value).toBe('');
+      expect(inputEl().placeholder).toBe('Event date');
       expect(host.demoForm.eventDate().valid()).toBe(false);
 
       // Set month context via model then open to verify minDate/maxDate disabling
       host.model.set({ eventDate: new Date(2026, 11, 10) });
       await fixture.whenStable();
-      expect(triggerEl().textContent).toContain('Dec 10, 2026');
+      expect(inputEl().value).toBe('12/10/2026');
       expect(host.demoForm.eventDate().valid()).toBe(true);
 
       triggerEl().click();
@@ -360,11 +433,11 @@ describe('DatePicker', () => {
       expect(fixture.nativeElement.querySelector('#dateField').hasAttribute('hidden')).toBe(true);
     });
 
-    it('focuses trigger via focusBoundControl()', async () => {
+    it('focuses input via focusBoundControl()', async () => {
       host.demoForm.eventDate().focusBoundControl();
       await fixture.whenStable();
 
-      expect(document.activeElement).toBe(triggerEl());
+      expect(document.activeElement).toBe(inputEl());
     });
   });
 });

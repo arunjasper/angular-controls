@@ -14,6 +14,9 @@ import { SingleSelect } from './controls/single-select/single-select';
 export class App {
   protected readonly title = signal('ng-controls');
 
+  dateValue = signal(null);//signal(new Date('1973-10-15'));
+  clear = signal(true);
+
   protected readonly fruits = signal([
     { value: 'apple', label: 'Apple' },
     { value: 'banana', label: 'Banana' },
@@ -21,4 +24,6 @@ export class App {
     { value: 'grape', label: 'Grape' },
     { value: 'strawberry', label: 'Strawberry' },
   ]);
+
+
 }

@@ -8,6 +8,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   model,
@@ -56,6 +57,37 @@ function toIsoDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function formatDateInput(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const yyyy = String(date.getFullYear()).padStart(4, '0');
+  return `${mm}/${dd}/${yyyy}`;
+}
+
+function parseDateInput(raw: string): Date | null {
+  const trimmed = raw.trim();
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const candidate = new Date(year, month - 1, day);
+  candidate.setFullYear(year);
+  if (
+    candidate.getFullYear() !== year ||
+    candidate.getMonth() !== month - 1 ||
+    candidate.getDate() !== day
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
 let nextId = 0;
 
 @Component({
@@ -79,9 +111,10 @@ export class DatePicker implements FormValueControl<Date | null> {
   readonly popup = viewChild(ComboboxPopup);
   readonly grid = viewChild(Grid);
   readonly gridCells = viewChildren(GridCell);
+  readonly dateInput = viewChild<ElementRef<HTMLInputElement>>('dateInput');
 
   /** Placeholder text shown when no date is selected. */
-  readonly placeholder = input<string>('Select a date');
+  readonly placeholder = input<string>('mm/dd/yyyy');
 
   /** Whether a clear button is shown when a date is selected. */
   readonly clearable = input(true, { transform: booleanAttribute });
@@ -113,18 +146,14 @@ export class DatePicker implements FormValueControl<Date | null> {
   /** Currently displayed month/year (always normalized to the 1st of the month). */
   readonly viewDate = signal<Date>(this.initialViewMonth());
 
-  /** Formatted trigger text. */
+  /** Formatted date string in mm/dd/yyyy (empty when no valid date is selected). */
   protected readonly displayValue = computed<string>(() => {
     const val = this.value();
-    if (!isValidDate(val)) {
-      return this.placeholder();
-    }
-    return new Intl.DateTimeFormat(this.locale(), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    }).format(val);
+    return isValidDate(val) ? formatDateInput(val) : '';
   });
+
+  /** Text currently displayed in the editable input element. */
+  protected readonly inputText = signal<string>(this.displayValue());
 
   /** Whether a valid date is currently selected. */
   protected readonly hasValue = computed<boolean>(() => isValidDate(this.value()));
@@ -201,6 +230,23 @@ export class DatePicker implements FormValueControl<Date | null> {
   });
 
   constructor() {
+    // Sync editable input text when value changes externally (or via calendar selection).
+    effect(() => {
+      const val = this.value();
+      const formatted = isValidDate(val) ? formatDateInput(val) : '';
+      untracked(() => {
+        const currentRaw = this.inputText();
+        const parsedCurrent = parseDateInput(currentRaw);
+        if (val === null) {
+          if (currentRaw !== '') {
+            this.inputText.set('');
+          }
+        } else if (!isSameDay(parsedCurrent, val)) {
+          this.inputText.set(formatted);
+        }
+      });
+    });
+
     // Sync displayed month when popup opens or value changes externally while closed.
     effect(() => {
       const expanded = this.popupExpanded();
@@ -224,8 +270,13 @@ export class DatePicker implements FormValueControl<Date | null> {
     });
   }
 
-  /** Focuses the combobox trigger element. */
+  /** Focuses the editable date input (falling back to the combobox element). */
   focus(options?: FocusOptions): void {
+    const inputEl = this.dateInput()?.nativeElement;
+    if (inputEl && !this.disabled()) {
+      inputEl.focus(options);
+      return;
+    }
     this.combobox()?.element.focus(options);
   }
 
@@ -270,6 +321,74 @@ export class DatePicker implements FormValueControl<Date | null> {
       return;
     }
     this.value.set(null);
+    this.inputText.set('');
+  }
+
+  protected onInputChange(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      return;
+    }
+    const raw = (event.target as HTMLInputElement).value;
+    this.inputText.set(raw);
+
+    if (raw.trim() === '') {
+      this.value.set(null);
+      return;
+    }
+
+    const parsed = parseDateInput(raw);
+    if (parsed && !this.isOutOfRange(parsed, this.min(), this.max())) {
+      this.value.set(parsed);
+      this.viewDate.set(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+    }
+  }
+
+  protected onInputKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.popupExpanded()) {
+        event.stopPropagation();
+        this.popupExpanded.set(false);
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown' && !this.popupExpanded()) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.stopPropagation();
+      this.commitInputText();
+      return;
+    }
+    if (event.key !== 'Tab') {
+      event.stopPropagation();
+    }
+  }
+
+  protected onInputBlur(): void {
+    this.commitInputText();
+  }
+
+  private commitInputText(): void {
+    const raw = this.inputText().trim();
+    if (raw === '') {
+      if (!this.disabled() && !this.readonly()) {
+        this.value.set(null);
+      }
+      this.inputText.set('');
+      return;
+    }
+
+    const parsed = parseDateInput(raw);
+    if (parsed && !this.isOutOfRange(parsed, this.min(), this.max())) {
+      if (!this.disabled() && !this.readonly()) {
+        this.value.set(parsed);
+        this.viewDate.set(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+      }
+      this.inputText.set(formatDateInput(parsed));
+      return;
+    }
+
+    this.inputText.set(this.displayValue());
   }
 
   protected onCellSelectedChange(day: CalendarDay, selected: boolean): void {

@@ -1,67 +1,51 @@
-<div
-  #combobox="ngCombobox"
-  ngCombobox
-  [(expanded)]="popupExpanded"
-  [disabled]="disabled()"
-  [readonly]="readonly()"
-  [preserveContent]="true"
-  [attr.aria-required]="required() || null"
-  [attr.aria-invalid]="showInvalid() || null"
-  [attr.data-name]="name() || null"
-  class="date-picker"
-  [class.is-invalid]="showInvalid()"
-  [class.is-disabled]="disabled()"
-  [class.is-readonly]="readonly()"
-  (focusout)="onControlFocusout()"
->
+<div #combobox="ngCombobox" ngCombobox [(expanded)]="popupExpanded" [disabled]="disabled()" [readonly]="readonly()"
+  [preserveContent]="true" [attr.aria-required]="required() || null" [attr.aria-invalid]="showInvalid() || null"
+  [attr.data-name]="name() || null" class="date-picker" [class.is-invalid]="showInvalid()"
+  [class.is-disabled]="disabled()" [class.is-readonly]="readonly()" (focusout)="onControlFocusout()">
   <span class="trigger-content">
-    <span class="calendar-icon material-symbols-outlined" translate="no" aria-hidden="true">
-      calendar_today
-    </span>
-    <span class="trigger-text" [class.is-placeholder]="!hasValue()">
-      {{ displayValue() }}
-    </span>
+    <input
+      #dateInput
+      type="text"
+      class="date-input"
+      [value]="inputText()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [readOnly]="readonly()"
+      [attr.aria-label]="name() || 'Date'"
+      (click)="$event.stopPropagation()"
+      (input)="onInputChange($event)"
+      (keydown)="onInputKeydown($event)"
+      (blur)="onInputBlur()"
+    />
   </span>
   <span class="trigger-actions">
     @if (clearable() && hasValue() && !disabled() && !readonly()) {
-      <button
-        type="button"
-        class="clear-button"
-        tabindex="-1"
-        aria-label="Clear date"
-        (click)="clearValue($event)"
-      >
-        <span class="material-symbols-outlined" translate="no" aria-hidden="true">close</span>
-      </button>
+    <button type="button" class="clear-button" tabindex="-1" aria-label="Clear date" (click)="clearValue($event)">
+      <span class="material-symbols-outlined" translate="no" aria-hidden="true">close</span>
+    </button>
     }
-    <span class="picker-arrow material-symbols-outlined" translate="no" aria-hidden="true">
-      arrow_drop_down
-    </span>
+    <button
+      type="button"
+      class="calendar-button"
+      tabindex="-1"
+      aria-label="Open calendar"
+      [disabled]="disabled()"
+    >
+      <span class="calendar-icon material-symbols-outlined" translate="no" aria-hidden="true">
+        calendar_today
+      </span>
+    </button>
   </span>
 </div>
 
-<ng-template
-  [cdkConnectedOverlay]="{ origin: combobox.element, usePopover: 'inline' }"
-  [cdkConnectedOverlayOpen]="popupExpanded()"
->
+<ng-template [cdkConnectedOverlay]="{ origin: combobox.element, usePopover: 'inline' }"
+  [cdkConnectedOverlayOpen]="popupExpanded()">
   <ng-template ngComboboxPopup [combobox]="combobox" popupType="dialog">
-    <div
-      ngComboboxWidget
-      class="calendar-popup"
-      role="dialog"
-      aria-modal="false"
-      [attr.aria-labelledby]="headingId"
-      (focusout)="onControlFocusout()"
-      (keydown.escape)="onPopupEscape($event)"
-    >
+    <div ngComboboxWidget class="calendar-popup" role="dialog" aria-modal="false" [attr.aria-labelledby]="headingId"
+      (focusout)="onControlFocusout()" (keydown.escape)="onPopupEscape($event)">
       <div class="calendar-header">
-        <button
-          type="button"
-          class="nav-button"
-          aria-label="Previous month"
-          [disabled]="disabled() || readonly()"
-          (click)="previousMonth()"
-        >
+        <button type="button" class="nav-button" aria-label="Previous month" [disabled]="disabled() || readonly()"
+          (click)="previousMonth()">
           <span class="material-symbols-outlined" translate="no" aria-hidden="true">
             chevron_left
           </span>
@@ -71,77 +55,46 @@
           {{ monthYearLabel() }}
         </span>
 
-        <button
-          type="button"
-          class="nav-button"
-          aria-label="Next month"
-          [disabled]="disabled() || readonly()"
-          (click)="nextMonth()"
-        >
+        <button type="button" class="nav-button" aria-label="Next month" [disabled]="disabled() || readonly()"
+          (click)="nextMonth()">
           <span class="material-symbols-outlined" translate="no" aria-hidden="true">
             chevron_right
           </span>
         </button>
       </div>
 
-      <table
-        ngGrid
-        class="calendar-grid"
-        [enableSelection]="true"
-        [multi]="false"
-        [softDisabled]="false"
-        selectionMode="explicit"
-        focusMode="roving"
-        rowWrap="nowrap"
-        colWrap="continuous"
-        [disabled]="disabled() || readonly()"
-        [attr.aria-labelledby]="headingId"
-        (keydown.pageup)="onGridPageUp($event)"
-        (keydown.pagedown)="onGridPageDown($event)"
-      >
+      <table ngGrid class="calendar-grid" [enableSelection]="true" [multi]="false" [softDisabled]="false"
+        selectionMode="explicit" focusMode="roving" rowWrap="nowrap" colWrap="continuous"
+        [disabled]="disabled() || readonly()" [attr.aria-labelledby]="headingId" (keydown.pageup)="onGridPageUp($event)"
+        (keydown.pagedown)="onGridPageDown($event)">
         <thead>
           <tr class="weekday-row">
             @for (day of weekdays(); track day.long) {
-              <th scope="col" class="weekday-header" [attr.aria-label]="day.long">
-                {{ day.short }}
-              </th>
+            <th scope="col" class="weekday-header" [attr.aria-label]="day.long">
+              {{ day.short }}
+            </th>
             }
           </tr>
         </thead>
         <tbody>
           @for (week of weeks(); track $index) {
-            <tr ngGridRow>
-              @for (day of week; track day.isoKey) {
-                <td
-                  #gridCell="ngGridCell"
-                  ngGridCell
-                  class="calendar-day"
-                  [class.is-outside]="!day.inCurrentMonth"
-                  [class.is-today]="day.isToday"
-                  [disabled]="day.disabled"
-                  [selected]="day.isSelected"
-                  (selectedChange)="onCellSelectedChange(day, $event)"
-                  (click)="onDayConfirm(day, gridCell)"
-                  (keydown.enter)="onDayConfirm(day, gridCell)"
-                  (keydown.space)="onDayConfirm(day, gridCell)"
-                  [attr.aria-label]="day.ariaLabel"
-                  [attr.aria-current]="day.isToday ? 'date' : null"
-                >
-                  <span class="day-number">{{ day.dayNumber }}</span>
-                </td>
-              }
-            </tr>
+          <tr ngGridRow>
+            @for (day of week; track day.isoKey) {
+            <td #gridCell="ngGridCell" ngGridCell class="calendar-day" [class.is-outside]="!day.inCurrentMonth"
+              [class.is-today]="day.isToday" [disabled]="day.disabled" [selected]="day.isSelected"
+              (selectedChange)="onCellSelectedChange(day, $event)" (click)="onDayConfirm(day, gridCell)"
+              (keydown.enter)="onDayConfirm(day, gridCell)" (keydown.space)="onDayConfirm(day, gridCell)"
+              [attr.aria-label]="day.ariaLabel" [attr.aria-current]="day.isToday ? 'date' : null">
+              <span class="day-number">{{ day.dayNumber }}</span>
+            </td>
+            }
+          </tr>
           }
         </tbody>
       </table>
 
       <div class="calendar-footer">
-        <button
-          type="button"
-          class="today-button"
-          [disabled]="disabled() || readonly()"
-          (click)="selectToday()"
-        >
+        <button type="button" class="today-button" [disabled]="disabled() || readonly()" (click)="selectToday()">
           Today
         </button>
       </div>
